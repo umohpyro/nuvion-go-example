@@ -3,6 +3,8 @@
 A small web app on the Nuvion **sandbox**, built with [nuvion-go](https://github.com/umohpyro/nuvion-go) and the Go
 standard library. Unofficial, not endorsed by Nuvion.
 
+Live: <https://nuvion-go.umoh.name.ng> (sandbox keys only)
+
 - Lists account balances and recent transfers.
 - Sends money with `Transfers.Send`: the reference is made with the form, so sending it twice pays once.
 - Receives webhooks at `/webhooks` and shows only those signed with your secret (`VerifyWebhook`).
