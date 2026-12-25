@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Payout desk · Nuvion Go example</title>
+<style>
+:root { color-scheme: light dark; --ground: #fbf7f5; --card: #fff; --ink: #300402; --muted: #6f504c; --line: #e6d2cb; --accent: #d3166a; }
+@media (prefers-color-scheme: dark) { :root { --ground: #0f0302; --card: #170706; --ink: #ededed; --muted: #b3a39f; --line: #36201c; } }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+main { max-width: 44rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+h1 { letter-spacing: -0.03em; margin-bottom: 0; }
+section { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 1rem 1.25rem; margin-top: 1rem; }
+h2 { font-size: 1.05rem; margin: 0 0 .5rem; }
+p.muted, small { color: var(--muted); }
+label { display: block; margin: .6rem 0 .2rem; }
+input, select { box-sizing: border-box; width: 100%; padding: .6rem; font: inherit; color: inherit; background: var(--ground); border: 1px solid var(--line); border-radius: 10px; }
+button { margin-top: .8rem; padding: .6rem 1.2rem; font: inherit; color: #fff; background: var(--accent); border: 0; border-radius: 999px; cursor: pointer; }
+ul { list-style: none; margin: 0; padding: 0; }
+li { display: flex; justify-content: space-between; gap: 1rem; padding: .45rem 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+li:first-child { border-top: 0; }
+code { overflow-wrap: anywhere; }
+.alert { border-color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+<h1>Payout desk</h1>
+<p class="muted">An unofficial example of the <a href="https://github.com/umohpyro/nuvion-go">Go SDK</a> on the Nuvion sandbox. No real money moves.</p>
+{{with .Error}}<section class="alert" role="alert">{{.}}</section>{{end}}
+{{with .Notice}}<section role="status">{{.}}</section>{{end}}
+{{if not .Connected}}
+<section>
+<h2>Connect your sandbox</h2>
+<form method="post" action="/connect">
+<label for="key">Sandbox secret key</label>
+<input id="key" name="key" type="password" autocomplete="off" required>
+<label for="secret">Webhook signing secret (optional)</label>
+<input id="secret" name="secret" type="password" autocomplete="off">
+<button>Connect</button>
+</form>
+<small>Both are sealed in a cookie in your browser for eight hours. The server does not store them.</small>
+</section>
+{{else}}
+<section>
+<h2>Accounts</h2>
+<ul>{{range .Accounts}}<li><span>{{.DisplayName}} <small>{{.Status}}</small></span><strong>{{.Currency}} {{money .Balance.Available}}</strong></li>{{else}}<li>No accounts.</li>{{end}}</ul>
+</section>
+<section>
+<h2>1. Choose a recipient</h2>
+<form method="get" action="/">
+<label for="recipient">Recipient</label>
+<select id="recipient" name="recipient" required>{{range .Recipients}}<option value="{{.ID}}"{{if eq .ID $.Recipient}} selected{{end}}>{{.Nickname}}</option>{{end}}</select>
+<button>Choose</button>
+</form>
+<form method="post" action="/recipient"><button>Add a test recipient (GBP)</button></form>
+</section>
+{{if .Recipient}}
+<section>
+<h2>2. Send money</h2>
+<form method="post" action="/pay">
+<input type="hidden" name="reference" value="{{.Reference}}">
+<label for="account">From</label>
+<select id="account" name="account" required>{{range .Accounts}}<option value="{{.ID}}">{{.DisplayName}} ({{.Currency}} {{money .Balance.Available}})</option>{{end}}</select>
+<label for="detail">To (the account's currency must match)</label>
+<select id="detail" name="detail" required>{{range .Details}}<option value="{{.ID}}">{{.AccountHolderName}} · {{.Currency}} · {{.PaymentMethod}}</option>{{end}}</select>
+<label for="amount">Amount</label>
+<input id="amount" name="amount" inputmode="decimal" placeholder="1.00" required>
+<button>Send</button>
+</form>
+<small>Reference <code>{{.Reference}}</code>. Sending this form again cannot pay twice.</small>
+</section>
+{{end}}
+<section>
+<h2>Latest transfers</h2>
+<ul>{{range .Transfers}}<li><span><code>{{.UniqueReference}}</code> <small>{{.Type}} · {{.Status}} {{.StatusReason}}</small></span><strong>{{.Currency}} {{money .Amount}}</strong></li>{{else}}<li>None yet.</li>{{end}}</ul>
+</section>
+<section>
+<h2>Webhooks</h2>
+{{if .Secret}}<p class="muted">Point a sandbox webhook at <code>{{.HookURL}}</code>, then reload. Only events signed with your secret show here.</p>
+<ul>{{range .Events}}<li><span>{{.Name}} <small>{{.ID}}</small></span><small>{{.At}}</small></li>{{else}}<li>No verified events yet.</li>{{end}}</ul>
+{{else}}<p class="muted">Disconnect and add your webhook signing secret to see verified events.</p>{{end}}
+</section>
+<form method="post" action="/disconnect"><button>Disconnect</button></form>
+{{end}}
+</main>
+</body>
+</html>
